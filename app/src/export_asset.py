@@ -109,10 +109,17 @@ def write_glb(path, verts, faces, weights, J, parents, quats, root_t, fps, names
     glb = GLB()
     g = glb.g
     pos = glb.add(verts.astype(np.float32), FLOAT, "VEC3", 34962, minmax=True)
+    # 정점 법선 (없으면 three.js 등에서 조명이 안 먹어 검게 보임)
+    fn = np.cross(verts[faces[:, 1]] - verts[faces[:, 0]], verts[faces[:, 2]] - verts[faces[:, 0]])
+    vn = np.zeros_like(verts)
+    for k in range(3):
+        np.add.at(vn, faces[:, k], fn)
+    vn /= np.linalg.norm(vn, axis=1, keepdims=True).clip(1e-12)
+    nrm = glb.add(vn.astype(np.float32), FLOAT, "VEC3", 34962)
     jts = glb.add(top.astype(np.uint16), USHORT, "VEC4", 34962)
     wts = glb.add(w4.astype(np.float32), FLOAT, "VEC4", 34962)
     idx = glb.add(faces.astype(np.uint32).reshape(-1), UINT, "SCALAR", 34963)
-    g["meshes"] = [{"name": "SMAL", "primitives": [{"attributes": {"POSITION": pos, "JOINTS_0": jts, "WEIGHTS_0": wts},
+    g["meshes"] = [{"name": "SMAL", "primitives": [{"attributes": {"POSITION": pos, "NORMAL": nrm, "JOINTS_0": jts, "WEIGHTS_0": wts},
                                                     "indices": idx, "material": 0}]}]
     g["materials"] = [{"name": "animal", "pbrMetallicRoughness": {"baseColorFactor": [0.65, 0.74, 0.86, 1.0],
                                                                   "metallicFactor": 0.0, "roughnessFactor": 0.8},

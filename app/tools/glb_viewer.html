@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<!-- 추출한 GLB 에셋 확인용 뷰어 (three.js). 게임 엔진과 같은 표준 로더로 스키닝·애니메이션이 재생되는지 본다.
+     사용: 프로젝트 루트에서 `python -m http.server 8000` → http://localhost:8000/app/tools/glb_viewer.html?src=../output/baseline/dog_run_01/asset/run2_lr2e-5_s1.5.glb
+     또는 페이지에 GLB 파일을 끌어다 놓기. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>GLB viewer</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1d1f23; color: #ddd; font: 13px system-ui, sans-serif; overflow: hidden; }
+  #hud { position: absolute; top: 10px; left: 12px; line-height: 1.6; pointer-events: none; }
+  #hud b { color: #fff; }
+  #drop { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: #0008; font-size: 20px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="hud">GLB를 끌어다 놓거나 <code>?src=</code>로 지정</div>
+<div id="drop">놓으면 불러옵니다</div>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1d1f23);
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.01, 100);
+const controls = new OrbitControls(camera, renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1.2));
+const sun = new THREE.DirectionalLight(0xffffff, 2);
+sun.position.set(3, 5, 2); sun.castShadow = true; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
+scene.add(sun);
+const grid = new THREE.GridHelper(10, 40, 0x666666, 0x333333);
+scene.add(grid);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.ShadowMaterial({ opacity: 0.35 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+scene.add(floor);
+
+const hud = document.getElementById("hud");
+const clock = new THREE.Clock();
+let mixer = null, current = null;
+window.viewerState = { loaded: false };
+
+function load(url, name) {
+  new GLTFLoader().load(url, (gltf) => {
+    if (current) scene.remove(current);
+    current = gltf.scene;
+    current.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = true;
+        o.material = new THREE.MeshStandardMaterial({ color: 0xc9a27a, roughness: 0.7, side: THREE.DoubleSide });
+      }
+    });
+    scene.add(current);
+    // 바닥에 맞추고 카메라를 대상 크기에 맞춤
+    const box = new THREE.Box3().setFromObject(current);
+    const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+    grid.position.y = floor.position.y = box.min.y;
+    const r = Math.max(size.x, size.y, size.z);
+    controls.target.copy(c);
+    camera.position.set(c.x + r * 1.6, c.y + r * 0.7, c.z + r * 1.6);
+    controls.update();
+    mixer = new THREE.AnimationMixer(current);
+    const clip = gltf.animations[0];
+    if (clip) mixer.clipAction(clip).play();
+    let bones = 0; current.traverse((o) => { if (o.isBone) bones++; });
+    hud.innerHTML = `<b>${name}</b><br>관절 ${bones}개 · 애니메이션 ${gltf.animations.length}개` +
+      (clip ? ` · ${clip.duration.toFixed(1)}초, 트랙 ${clip.tracks.length}개` : "") +
+      `<br>마우스로 회전·확대`;
+    window.viewerState = { loaded: true, bones, clips: gltf.animations.length,
+      duration: clip ? clip.duration : 0, tracks: clip ? clip.tracks.length : 0 };
+  }, undefined, (e) => { hud.textContent = "불러오기 실패: " + e.message; window.viewerState = { loaded: false, error: String(e) }; });
+}
+
+const src = new URLSearchParams(location.search).get("src");
+if (src) load(src, src.split("/").pop());
+
+const drop = document.getElementById("drop");
+addEventListener("dragover", (e) => { e.preventDefault(); drop.style.display = "flex"; });
+addEventListener("dragleave", () => { drop.style.display = "none"; });
+addEventListener("drop", (e) => {
+  e.preventDefault(); drop.style.display = "none";
+  const f = e.dataTransfer.files[0];
+  if (f) load(URL.createObjectURL(f), f.name);
+});
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+renderer.setAnimationLoop(() => {
+  if (mixer) mixer.update(clock.getDelta());
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
