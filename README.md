@@ -47,7 +47,12 @@
    → `asset/baseline_s1.5.glb` (메시 + 스켈레톤 + 애니메이션, Blender/Unity에서 열림), `.bvh`
 4. 브라우저에서 바로 확인 (Blender 없이): 프로젝트 루트에서 `python -m http.server 8000` 후
    `http://localhost:8000/app/tools/glb_viewer.html?src=../output/baseline/<이름>/asset/baseline_s1.5.glb` 를 열거나, 뷰어에 GLB를 끌어다 놓는다.
-5. 실제 영상 정량 비교 (정답 라벨 없음): 메시 실루엣과 SAM 2 마스크의 IoU, 떨림
+5. Blender 데모 (Windows, Blender 5.x): GLB·BVH 가져오기 + BVH 모션을 다른 체형에 리타겟팅해 렌더
+   ```powershell
+   & "C:\Program Files\Blender Foundation\Blender 5.3lender.exe" -b --python app/tools/blender_retarget_demo.py -- --src app/output/baseline/<이름>/asset/baseline_s1.5 --body <다른 체형>.glb --out app/output/baseline/<이름>/blender --check
+   ```
+   → `retarget_demo.blend`(Blender에서 열기), `frames/*.png`
+6. 실제 영상 정량 비교 (정답 라벨 없음): 메시 실루엣과 SAM 2 마스크의 IoU, 떨림
    ```bash
    python ~/proj/app/src/video_metric.py --out ~/proj/app/output/baseline/<이름> --tags baseline run2_lr2e-5
    ```
