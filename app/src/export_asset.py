@@ -6,6 +6,7 @@
 - GLB: SMAL 메시 + 스켈레톤(스킨) + 관절 회전 애니메이션. Blender/Unity/three.js에서 바로 열림
 - BVH: 스켈레톤 애니메이션만 (리타겟팅 도구용)
 - 기본은 제자리(in-place) 애니메이션. 촬영 카메라가 동물을 따라가므로 카메라 기준 이동은 의미가 약하다.
+- --locomotion: 발 접지로 이동 궤적을 복원하고 접지한 발을 IK로 고정 (locomotion.py). 파일 이름에 _loco
 
 사용: python export_asset.py --out app/output/baseline/dog_run_01 --tag baseline [--sigma 1.5]
 """
@@ -213,6 +214,8 @@ def main():
     ap.add_argument("--tag", default="baseline")
     ap.add_argument("--sigma", type=float, default=1.5, help="시간축 가우시안 스무딩 (프레임 단위, 0이면 끔)")
     ap.add_argument("--with_translation", action="store_true", help="카메라 기준 루트 이동 포함 (기본: 제자리)")
+    ap.add_argument("--locomotion", action="store_true", help="발 접지 기반 이동 궤적 + 발 고정 (locomotion.py)")
+    ap.add_argument("--no_lock", action="store_true", help="--locomotion에서 발 고정(IK)은 끄고 궤적만")
     ap.add_argument("--smal", default=SMAL_PKL)
     args = ap.parse_args()
 
@@ -237,13 +240,19 @@ def main():
     rot = fill_invalid(rot, valid)
     quats = smooth_rotmats(rot, args.sigma)
 
-    root_t = None
-    if args.with_translation:
+    root_t, loco = None, None
+    if args.locomotion:
+        from locomotion import apply_locomotion
+        rmats = R.from_quat(quats.reshape(-1, 4)).as_matrix().reshape(quats.shape[:2] + (3, 3))
+        rmats, root_t, loco = apply_locomotion(rmats, J, parents, fps, lock=not args.no_lock)
+        quats = smooth_rotmats(rmats, 0)
+    elif args.with_translation:
         root_t = fill_invalid(d["cam_t_full"], valid)
         root_t = gaussian_filter1d(root_t, sigma=max(args.sigma, 1e-6), axis=0, mode="nearest") if args.sigma > 0 else root_t
         root_t = root_t - root_t[0]
 
-    suffix = f"_s{args.sigma:g}" + ("_trans" if args.with_translation else "")
+    suffix = f"_s{args.sigma:g}" + ("_loco" + ("_nolock" if args.no_lock else "") if args.locomotion
+                                     else "_trans" if args.with_translation else "")
     adir = out / "asset"
     adir.mkdir(exist_ok=True)
     glb_path = adir / f"{args.tag}{suffix}.glb"
@@ -259,6 +268,9 @@ def main():
     stats = {"frames": int(len(valid)), "valid_frames": int(valid.sum()), "fps": fps,
              "sigma": args.sigma, "joint_angle_change_deg_raw": jitter(q_raw),
              "joint_angle_change_deg_smoothed": jitter(quats)}
+    if loco:
+        stats["locomotion"] = {k: v for k, v in loco.items() if k != "contacts"}
+        np.save(adir / f"{args.tag}{suffix}_contacts.npy", np.array(loco["contacts"], np.uint8))
     (adir / f"{args.tag}{suffix}_stats.json").write_text(json.dumps(stats, indent=2))
     print("exported", glb_path.name, bvh_path.name, stats)
 
