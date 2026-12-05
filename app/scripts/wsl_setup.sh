@@ -75,8 +75,12 @@ step_animer() {
   # train.sh 오타 (AniMertage2 → AniMerStage2)
   sed -i 's/experiment2=AniMertage2/experiment2=AniMerStage2/' train.sh
   pip install torch==2.4.0 torchvision==0.19.0 torchaudio==2.4.0 --index-url https://download.pytorch.org/whl/cu124
-  pip install --no-build-isolation -e ".[all]"
-  pip install --no-build-isolation "git+https://github.com/facebookresearch/pytorch3d.git"
+  # 최신 setuptools에는 pkg_resources가 없어 mmcv 1.3.9 빌드가 실패한다 (errors.md 2026-12-05).
+  # chumpy는 numpy>=1.24에서 import 오류가 나므로 numpy를 1.23.x로 묶는다.
+  printf 'numpy<1.24\nsetuptools<70\n' > /tmp/animer_constraints.txt
+  pip install "setuptools<70" wheel "numpy<1.24"
+  pip install --no-build-isolation -c /tmp/animer_constraints.txt -e ".[all]"
+  pip install --no-build-isolation -c /tmp/animer_constraints.txt "git+https://github.com/facebookresearch/pytorch3d.git"
   # 체크포인트 연결 (복사하지 않음)
   ln -sfn "$PROJ/app/Model/AniMer/AniMer" data/AniMer
   ln -sfn "$PROJ/app/Model/AniMer/train/backbone.pth" data/backbone.pth
