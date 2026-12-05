@@ -49,7 +49,7 @@
    `http://localhost:8000/app/tools/glb_viewer.html?src=../output/baseline/<이름>/asset/baseline_s1.5.glb` 를 열거나, 뷰어에 GLB를 끌어다 놓는다.
 5. Blender 데모 (Windows, Blender 5.x): GLB·BVH 가져오기 + BVH 모션을 다른 체형에 리타겟팅해 렌더
    ```powershell
-   & "C:\Program Files\Blender Foundation\Blender 5.3lender.exe" -b --python app/tools/blender_retarget_demo.py -- --src app/output/baseline/<이름>/asset/baseline_s1.5 --body <다른 체형>.glb --out app/output/baseline/<이름>/blender --check
+   & "C:\Program Files\Blender Foundation\Blender 5.3blender.exe" -b --python app/tools/blender_retarget_demo.py -- --src app/output/baseline/<이름>/asset/baseline_s1.5 --body <다른 체형>.glb --out app/output/baseline/<이름>/blender --check
    ```
    → `retarget_demo.blend`(Blender에서 열기), `frames/*.png`
 6. 실제 영상 정량 비교 (정답 라벨 없음): 메시 실루엣과 SAM 2 마스크의 IoU, 떨림
