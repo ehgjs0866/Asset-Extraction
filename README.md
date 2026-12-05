@@ -1,2 +1,65 @@
 # Asset-Extraction
-Extract asset from videos
+
+영상 속 사족보행 동물(개, 고양이, 말 등)의 움직임을 추출해 게임/애니메이션에 재사용할 수 있는 3D 애니메이션 에셋(GLB, BVH)으로 만드는 파이프라인.
+
+```
+영상 → 프레임 → detectron2 첫 박스 → SAM 2 추적 → AniMer(SMAL) 프레임별 3D 복원 → 시간축 스무딩 → GLB / BVH
+```
+
+사용 모델
+- [SAM 2](https://github.com/facebookresearch/sam2) (sam2.1_hiera_large): 클래스 무관 영상 추적
+- [AniMer](https://github.com/luoxue-star/AniMer) ([논문](https://arxiv.org/abs/2412.00837)): 동물 포즈·체형 추정 (SMAL)
+- detectron2 Faster R-CNN (COCO): 첫 프레임 동물 박스
+
+## 환경 (WSL2 Ubuntu 22.04, NVIDIA GPU)
+
+1. 체크포인트 준비 (용량 문제로 저장소에 없음)
+   - AniMer 체크포인트 폴더 → `app/Model/AniMer/AniMer/` (`checkpoints/checkpoint.ckpt`, `.hydra/config.yaml`)
+   - (학습 시) AniMer backbone → `app/Model/AniMer/train/backbone.pth`
+   - SAM 2.1 → `app/Model/sam2.1_hiera_large.pt`, `sam2.1_hiera_small.pt`
+   - 받는 곳은 각 레포 README 참고
+2. 설치 스크립트 (CUDA 12.4 toolkit, Miniforge, `animer`/`sam2` conda env, 레포 클론, 체크포인트 링크, AniMer 예제 데모)
+   ```bash
+   ln -sfn "/mnt/c/<이 저장소 경로>" ~/proj
+   bash ~/proj/app/scripts/wsl_setup.sh            # 전체
+   bash ~/proj/app/scripts/wsl_setup.sh animer test # 일부 단계만
+   ```
+   `wsl_setup.sh` 안의 `PROJ` 경로를 자기 환경에 맞게 바꾼다.
+
+## 실행
+
+1. 영상을 `app/data/videos/<이름>.mp4`에 두고 프레임 추출
+   ```bash
+   mkdir -p ~/proj/app/data/frames/<이름>
+   ffmpeg -i ~/proj/app/data/videos/<이름>.mp4 -vf "scale='if(gt(iw,ih),1280,-2)':'if(gt(iw,ih),-2,1280)'" \
+     -q:v 2 -start_number 0 ~/proj/app/data/frames/<이름>/%05d.jpg
+   ```
+2. 추적 + 3D 복원
+   ```bash
+   bash ~/proj/app/scripts/run_baseline.sh <이름>
+   ```
+   → `app/output/baseline/<이름>/` : `track_overlay.mp4`(마스크), `baseline_overlay.mp4`(메시), `baseline.npz`(SMAL 파라미터)
+3. 에셋 내보내기
+   ```bash
+   conda activate animer && cd ~/third_party/AniMer
+   python ~/proj/app/src/export_asset.py --out ~/proj/app/output/baseline/<이름> --tag baseline --sigma 1.5
+   ```
+   → `asset/baseline_s1.5.glb` (메시 + 스켈레톤 + 애니메이션, Blender/Unity에서 열림), `.bvh`
+
+## 평가
+
+```bash
+conda activate animer && cd ~/third_party/AniMer
+python ~/proj/app/src/eval_animer.py --tag baseline
+```
+CtrlAni3D test(3D: PA-MPJPE, PA-MPVPE / 2D: PCK, AUC), Animal Kingdom test(2D)를 종별로 집계한다. 데이터셋은 `~/datasets/`에 압축 해제.
+
+## 폴더
+
+| 경로 | 내용 |
+|---|---|
+| `app/src/` | 파이프라인 코드 |
+| `app/scripts/` | 설치·실행 스크립트 |
+| `app/data/` | 영상, 프레임, 데이터셋 (git 제외) |
+| `app/Model/` | 체크포인트 (git 제외) |
+| `app/output/` | 실행 결과 (git 제외, 직접 실행해 생성) |
