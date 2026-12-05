@@ -24,10 +24,14 @@ class LoRALinear(nn.Module):
         return self.base(x) + (self.drop(x) @ self.lora_A.t() @ self.lora_B.t()) * self.scale
 
 
-def inject_lora(model, r=8, alpha=16.0, targets=("attn.qkv", "attn.proj"), dropout=0.0):
-    """model.backbone.blocks[*]의 대상 Linear를 LoRALinear로 교체. 교체한 이름 목록 반환."""
+def inject_lora(model, r=8, alpha=16.0, targets=("attn.qkv", "attn.proj"), dropout=0.0, last_n=0):
+    """model.backbone.blocks[*]의 대상 Linear를 LoRALinear로 교체. last_n>0이면 마지막 n개 블록만."""
     names = []
-    for i, blk in enumerate(model.backbone.blocks):
+    blocks = list(model.backbone.blocks)
+    start = len(blocks) - last_n if last_n else 0
+    for i, blk in enumerate(blocks):
+        if i < start:
+            continue
         for t in targets:
             parent_name, attr = t.rsplit(".", 1)
             parent = blk.get_submodule(parent_name)
@@ -49,7 +53,7 @@ def load_lora(model, path):
     """저장된 LoRA 파일(메타 포함)을 읽어 어댑터를 붙이고 가중치를 넣는다."""
     blob = torch.load(path, map_location="cpu")
     meta = blob["meta"]
-    inject_lora(model, r=meta["r"], alpha=meta["alpha"], targets=tuple(meta["targets"]))
+    inject_lora(model, r=meta["r"], alpha=meta["alpha"], targets=tuple(meta["targets"]), last_n=meta.get("last_n", 0))
     missing, unexpected = model.load_state_dict(blob["state_dict"], strict=False)
     assert not unexpected, unexpected
     return meta

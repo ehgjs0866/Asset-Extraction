@@ -45,6 +45,7 @@ def main():
     ap.add_argument("--r", type=int, default=8)
     ap.add_argument("--alpha", type=float, default=16)
     ap.add_argument("--targets", nargs="+", default=["attn.qkv", "attn.proj"])
+    ap.add_argument("--last_n", type=int, default=0, help="마지막 n개 블록에만 LoRA (0=전체)")
     ap.add_argument("--train_head", action="store_true", help="SMAL head도 작은 lr로 학습")
     ap.add_argument("--grad_ckpt", action="store_true")
     ap.add_argument("--workers", type=int, default=6)
@@ -63,7 +64,7 @@ def main():
     model = model.cuda()
     for p in model.parameters():
         p.requires_grad = False
-    names = inject_lora(model, r=args.r, alpha=args.alpha, targets=tuple(args.targets))
+    names = inject_lora(model, r=args.r, alpha=args.alpha, targets=tuple(args.targets), last_n=args.last_n)
     model.backbone.use_checkpoint = args.grad_ckpt
     params = [{"params": [p for n, p in model.named_parameters() if "lora_" in n], "lr": args.lr}]
     if args.train_head:
@@ -83,7 +84,7 @@ def main():
     opt = torch.optim.AdamW(params, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=[g["lr"] for g in params], total_steps=args.steps,
                                                 pct_start=0.05)
-    meta = {"r": args.r, "alpha": args.alpha, "targets": args.targets, "train_head": args.train_head,
+    meta = {"r": args.r, "alpha": args.alpha, "targets": args.targets, "last_n": args.last_n, "train_head": args.train_head,
             "train_json": args.train_json, "steps": args.steps, "bs": args.bs, "accum": args.accum, "lr": args.lr}
     (out / "args.json").write_text(json.dumps(meta, indent=2))
 
