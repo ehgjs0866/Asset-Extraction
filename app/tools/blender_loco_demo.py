@@ -91,11 +91,12 @@ def main():
     c = target.constraints.new("COPY_LOCATION")
     c.target, c.subtarget = arm, "j00"
     c.use_z = False
-    target.location.z = zmin + 0.4
+    target.location.z = zmin + 0.28 * max(mesh.dimensions)
     bpy.ops.object.camera_add()
     cam = bpy.context.object
     cam.parent = target
-    cam.location = (0.0, -4.2, 1.6)
+    ext = max(mesh.dimensions)  # 몸 크기에 맞춰 카메라 거리 조절 (개 약 1.4 기준 거리 4.2)
+    cam.location = (0.0, -3.0 * ext, 1.15 * ext)
     cam.data.lens = 35
     tr = cam.constraints.new("TRACK_TO")
     tr.target, tr.track_axis, tr.up_axis = target, "TRACK_NEGATIVE_Z", "UP_Y"
