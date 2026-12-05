@@ -27,6 +27,10 @@ from amr.models import load_amr
 from amr.utils import recursive_to
 from amr.utils.evaluate_metric import Evaluator
 
+import sys
+sys.path.insert(0, str(Path(__file__).parent))
+from lora import load_lora  # noqa: E402
+
 DS = Path.home() / "datasets"
 DATASETS = {
     # name: (root, json, has_3d, group_fn)
@@ -34,6 +38,9 @@ DATASETS = {
                        lambda d: d["img_path"].split("/")[2]),
     "ANIMAL_KINGDOM_TEST": (DS / "Animal_Kingdom_test", DS / "Animal_Kingdom_test/test.json", False,
                             lambda d: "all"),
+    # 직접 만든 고양이·개 합성셋의 test 분할 (synth_filter.py)
+    "SYNTH_CATDOG_TEST": (DS / "synth_catdog", DS / "synth_catdog/test.json", True,
+                          lambda d: d["species"]),
 }
 PCK_TH = [0.10, 0.15]
 
@@ -65,6 +72,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--checkpoint", default="data/AniMer/checkpoints/checkpoint.ckpt")
     ap.add_argument("--tag", default="baseline")
+    ap.add_argument("--lora", default=None, help="train_lora.py가 저장한 .pt (없으면 기본 모델)")
     ap.add_argument("--out", default=str(Path.home() / "proj/app/output/eval"))
     ap.add_argument("--datasets", nargs="+", default=list(DATASETS))
     ap.add_argument("--groups", nargs="*", default=["dog", "cat", "horse"],
@@ -74,12 +82,17 @@ def main():
     args = ap.parse_args()
 
     model, cfg = load_amr(args.checkpoint)
+    if args.lora:
+        print("LoRA", load_lora(model, args.lora))
     model = model.cuda().eval()
     evaluator = Evaluator(smal_model=model.smal, image_size=cfg.MODEL.IMAGE_SIZE)
 
     results = {}
     for name in args.datasets:
         root, jp, has_3d, group_fn = DATASETS[name]
+        if not Path(jp).exists():
+            print("skip (없음)", jp)
+            continue
         data = json.load(open(jp))
         results[name] = {"all": run(model, cfg, evaluator, root, jp, has_3d, args.bs, args.workers)}
         print(name, "all", results[name]["all"])

@@ -25,6 +25,10 @@ from amr.models import load_amr
 from amr.utils import recursive_to
 from amr.utils.renderer import Renderer, cam_crop_to_full
 
+import sys
+sys.path.insert(0, str(Path(__file__).parent))
+from lora import load_lora  # noqa: E402
+
 LIGHT_BLUE = (0.65098039, 0.74117647, 0.85882353)
 DEFAULT_CKPT = str(Path.home() / "third_party/AniMer/data/AniMer/checkpoints/checkpoint.ckpt")
 
@@ -37,6 +41,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--checkpoint", default=DEFAULT_CKPT)
+    ap.add_argument("--lora", default=None, help="LoRA 가중치 (.pt). 지정하면 fine-tuned 모델로 추론")
     ap.add_argument("--tag", default="animer", help="출력 파일 접두어 (baseline / lora 등 비교용)")
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--rescale", type=float, default=1.0, help="bbox 확대 배율 (AniMer demo 기본 1.0)")
@@ -54,6 +59,8 @@ def main():
 
     device = torch.device("cuda")
     model, cfg = load_amr(args.checkpoint)
+    if args.lora:
+        print("LoRA", load_lora(model, args.lora))
     model = model.to(device).eval()
     renderer = Renderer(cfg, faces=model.smal.faces)
 
