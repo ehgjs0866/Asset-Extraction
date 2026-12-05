@@ -111,6 +111,8 @@ def main():
     scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_x, scene.render.resolution_y = args.res
     scene.render.image_settings.file_format = "PNG"
+    scene.render.use_overwrite = False  # 중단 후 다시 돌리면 이미 그린 프레임은 건너뜀
+    scene.render.use_placeholder = True
     scene.frame_set(f0)
     bpy.ops.wm.save_as_mainfile(filepath=str((out / "loco_demo.blend").resolve()))
     scene.render.filepath = str((out / "frames" / "f_").resolve())
