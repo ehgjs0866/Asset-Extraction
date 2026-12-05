@@ -7,3 +7,7 @@
 #용량 문제로 제외
 app/Model/
 app/data/
+# GVHMR 체크포인트 (5.2GB)
+inputs/
+# 외부 코드 레포 (클론)
+app/third_party/
