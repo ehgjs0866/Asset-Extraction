@@ -121,6 +121,7 @@ def main():
         ff.stdin.write(f.tobytes())
     ff.stdin.close()
     ff.wait()
+    (out / "sheets").mkdir(exist_ok=True)
     cv2.imwrite(str(out / "sheets" / f"demo_{args.tag}.jpg"), frames[len(frames) // 2])
     print("saved", dst, len(frames), "frames")
 
