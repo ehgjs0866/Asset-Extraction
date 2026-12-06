@@ -1,0 +1,15 @@
+{
+  "r": 8,
+  "alpha": 16,
+  "targets": [
+    "attn.qkv",
+    "attn.proj"
+  ],
+  "last_n": 0,
+  "train_head": false,
+  "train_json": "/home/ehgjs/datasets/mix/train.json",
+  "steps": 800,
+  "bs": 8,
+  "accum": 2,
+  "lr": 2e-05
+}

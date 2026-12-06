@@ -6,7 +6,13 @@
 !.gitattributes
 
 #용량 문제로 제외
-app/Model/
+app/Model/*
+!app/Model/lora/
+app/Model/lora/*
+!app/Model/lora/run2_lr2e-5/
+app/Model/lora/run2_lr2e-5/*
+!app/Model/lora/run2_lr2e-5/lora_last.pt
+!app/Model/lora/run2_lr2e-5/args.json
 app/data/
 # GVHMR 체크포인트 (5.2GB)
 inputs/

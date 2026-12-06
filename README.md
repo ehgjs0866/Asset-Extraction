@@ -28,6 +28,16 @@
 
 ## 실행
 
+### 한 줄로 전체 실행 (추천)
+```bash
+bash ~/proj/app/scripts/run_video.sh <영상.mp4> <이름>
+```
+프레임 추출 → 검출 → SAM 2 추적 → AniMer(기본 + fine-tuned LoRA) → 실루엣 IoU 지표 → 에셋(제자리 + 이동 궤적·발 고정) → 데모 클립.
+fine-tuned LoRA 가중치는 저장소에 포함돼 있다: `app/Model/lora/run2_lr2e-5/lora_last.pt` (7.9MB, 설정은 같은 폴더 `args.json`).
+결과: `app/output/baseline/<이름>/` (`asset/*_loco.glb` = 이동·발 고정 에셋, `demo_run2_lr2e-5.mp4`)
+
+### 단계별 실행
+
 1. 영상을 `app/data/videos/<이름>.mp4`에 두고 프레임 추출
    ```bash
    mkdir -p ~/proj/app/data/frames/<이름>
@@ -72,5 +82,6 @@ CtrlAni3D test(3D: PA-MPJPE, PA-MPVPE / 2D: PCK, AUC), Animal Kingdom test(2D)�
 | `app/src/` | 파이프라인 코드 |
 | `app/scripts/` | 설치·실행 스크립트 |
 | `app/data/` | 영상, 프레임, 데이터셋 (git 제외) |
-| `app/Model/` | 체크포인트 (git 제외) |
+| `app/Model/` | 체크포인트 (git 제외, 단 최종 LoRA `lora/run2_lr2e-5/lora_last.pt`는 포함) |
+| `app/tools/` | GLB 브라우저 뷰어, Blender 데모 스크립트 |
 | `app/output/` | 실행 결과 (git 제외, 직접 실행해 생성) |
