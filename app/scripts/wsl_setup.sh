@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # WSL2(Ubuntu 22.04) 환경 구성 스크립트. 재부팅 후 WSL 안에서 실행한다.
-#   bash "/mnt/c/Users/user/OneDrive/바탕 화면/Asset-Extraction/app/scripts/wsl_setup.sh" [단계...]
+#   ln -sfn "/mnt/c/<이 저장소 경로>" ~/proj && bash ~/proj/app/scripts/wsl_setup.sh [단계...]  (다른 경로면 PROJ=... 지정)
 # 단계: base cuda conda clone animer sam2 gvhmr test  (인자 없으면 gvhmr 제외 전부)
-# 계획: .wiki/WSL_setup.md. 큰 파일은 C 드라이브에 두고 링크만 건다.
+# 큰 파일(체크포인트)은 저장소의 app/Model/에 두고 WSL 쪽에는 링크만 건다.
 set -euo pipefail
 
-PROJ="/mnt/c/Users/user/OneDrive/바탕 화면/Asset-Extraction"
+PROJ="${PROJ:-$HOME/proj}"
 TP="$HOME/third_party"
 CONDA="$HOME/miniforge3"
 LOG="$HOME/wsl_setup_$(date +%Y%m%d_%H%M%S).log"

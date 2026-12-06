@@ -24,7 +24,7 @@
    bash ~/proj/app/scripts/wsl_setup.sh            # 전체
    bash ~/proj/app/scripts/wsl_setup.sh animer test # 일부 단계만
    ```
-   `wsl_setup.sh` 안의 `PROJ` 경로를 자기 환경에 맞게 바꾼다.
+   `~/proj` 링크가 저장소를 가리키면 그대로 동작한다 (다른 위치면 `PROJ=<경로> bash ...`).
 
 ## 실행
 
