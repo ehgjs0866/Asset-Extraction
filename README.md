@@ -67,6 +67,11 @@ fine-tuned LoRA 가중치는 저장소에 포함돼 있다: `app/Model/lora/run2
    python ~/proj/app/src/video_metric.py --out ~/proj/app/output/baseline/<이름> --tags baseline run2_lr2e-5
    ```
 
+## 데이터셋
+
+직접 만든 고양이·개 합성 데이터셋 (1,177장, 정답 SMAL 3D 라벨 포함): [synth_catdog_v1.zip (Google Drive)](https://drive.google.com/file/d/1ZlbnNTgiH0PU6TvgkYGscS0NrnGp5_HM/view?usp=drive_link)
+`~/datasets/`에 압축을 풀면 `synth_catdog/`가 된다. 만드는 방법은 `app/scripts/make_synth.sh`, 압축 안의 `README.txt` 참고.
+
 ## 평가
 
 ```bash
