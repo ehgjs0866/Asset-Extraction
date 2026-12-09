@@ -54,7 +54,7 @@ fine-tuned LoRA 가중치는 저장소에 포함돼 있다: `app/Model/lora/run2
    conda activate animer && cd ~/third_party/AniMer
    python ~/proj/app/src/export_asset.py --out ~/proj/app/output/baseline/<이름> --tag baseline --sigma 1.5
    ```
-   → `asset/baseline_s1.5.glb` (메시 + 스켈레톤 + 애니메이션, Blender/Unity에서 열림), `.bvh`
+   → `asset/baseline_s1.5.glb` (메시 + 스켈레톤 + 애니메이션, Blender·three.js(브라우저)에서 재생 가능), `.bvh`
 4. 브라우저에서 바로 확인 (Blender 없이): 프로젝트 루트에서 `python -m http.server 8000` 후
    `http://localhost:8000/app/tools/glb_viewer.html?src=../output/baseline/<이름>/asset/baseline_s1.5.glb` 를 열거나, 뷰어에 GLB를 끌어다 놓는다.
 5. Blender 데모 (Windows, Blender 5.x): GLB·BVH 가져오기 + BVH 모션을 다른 체형에 리타겟팅해 렌더

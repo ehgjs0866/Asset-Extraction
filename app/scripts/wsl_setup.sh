@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # WSL2(Ubuntu 22.04) 환경 구성 스크립트. 재부팅 후 WSL 안에서 실행한다.
 #   ln -sfn "/mnt/c/<이 저장소 경로>" ~/proj && bash ~/proj/app/scripts/wsl_setup.sh [단계...]  (다른 경로면 PROJ=... 지정)
-# 단계: base cuda conda clone animer sam2 gvhmr test  (인자 없으면 gvhmr 제외 전부)
+# 단계: base cuda conda clone animer sam2 test  (인자 없으면 전부)
 # 큰 파일(체크포인트)은 저장소의 app/Model/에 두고 WSL 쪽에는 링크만 건다.
 set -euo pipefail
 
@@ -48,7 +48,6 @@ step_clone() {
   mkdir -p "$TP"
   cd "$TP"
   [ -d sam2 ]   || git clone https://github.com/facebookresearch/sam2.git
-  [ -d GVHMR ]  || git clone https://github.com/zju3dv/GVHMR.git
   [ -d AniMer ] || git clone https://github.com/luoxue-star/AniMer.git
 }
 
@@ -95,26 +94,6 @@ step_sam2() {
   ln -sfn "$PROJ/app/Model/sam2.1_hiera_large.pt" checkpoints/sam2.1_hiera_large.pt
   ln -sfn "$PROJ/app/Model/sam2.1_hiera_small.pt" checkpoints/sam2.1_hiera_small.pt
   python -c "import torch, sam2; print('sam2 OK', torch.__version__, torch.cuda.is_available())"
-}
-
-step_gvhmr() {
-  # 축소 범위에서는 선택 사항 (사람 데모).
-  activate gvhmr
-  cd "$TP/GVHMR"
-  pip install -r requirements.txt
-  pip install -e .
-  C="inputs/checkpoints"; S="$PROJ/app/Model/SMPL_python_v.1.1.0/smpl/models"; I="$PROJ/inputs/checkpoints"
-  mkdir -p $C/body_models/smpl $C/body_models/smplx $C/gvhmr $C/hmr2 $C/vitpose $C/yolo $C/dpvo outputs
-  ln -sfn "$S/basicmodel_neutral_lbs_10_207_0_v1.1.0.pkl" $C/body_models/smpl/SMPL_NEUTRAL.pkl
-  ln -sfn "$S/basicmodel_m_lbs_10_207_0_v1.1.0.pkl"       $C/body_models/smpl/SMPL_MALE.pkl
-  ln -sfn "$S/basicmodel_f_lbs_10_207_0_v1.1.0.pkl"       $C/body_models/smpl/SMPL_FEMALE.pkl
-  for g in NEUTRAL MALE FEMALE; do ln -sfn "$PROJ/app/Model/models/smplx/SMPLX_$g.npz" $C/body_models/smplx/SMPLX_$g.npz; done
-  ln -sfn "$I/gvhmr_siga24_release.ckpt"   $C/gvhmr/gvhmr_siga24_release.ckpt
-  ln -sfn "$I/epoch=10-step=25000.ckpt"    "$C/hmr2/epoch=10-step=25000.ckpt"
-  ln -sfn "$I/vitpose-h-multi-coco.pth"    $C/vitpose/vitpose-h-multi-coco.pth
-  ln -sfn "$I/yolov8x.pt"                  $C/yolo/yolov8x.pt
-  ln -sfn "$I/dpvo.pth"                    $C/dpvo/dpvo.pth
-  python -c "import torch, hmr4d; print('gvhmr OK', torch.__version__, torch.cuda.is_available())"
 }
 
 step_test() {

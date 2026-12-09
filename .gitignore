@@ -14,7 +14,6 @@ app/Model/lora/run2_lr2e-5/*
 !app/Model/lora/run2_lr2e-5/lora_last.pt
 !app/Model/lora/run2_lr2e-5/args.json
 app/data/
-# GVHMR 체크포인트 (5.2GB)
 inputs/
 # 외부 코드 레포 (클론)
 app/third_party/
